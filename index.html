@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Team Work Tracker | DigiLift</title>
+    <title>Team Work Tracker | DigiLift | Editable Table</title>
     <style>
         * {
             margin: 0;
@@ -240,17 +240,22 @@
             border-bottom: 1px solid #edf2f7;
             vertical-align: middle;
             word-break: break-word;
+            cursor: pointer;
+            transition: background 0.15s ease;
         }
-
-        tbody tr {
-            transition: all 0.2s;
+        
+        /* Editable cell style */
+        td[contenteditable="true"] {
+            background-color: #fff9e0;
+            outline: 2px solid #38b2ac;
+            box-shadow: 0 0 0 2px rgba(56,178,172,0.3);
+            border-radius: 8px;
+            padding: 0.6rem 0.8rem;
+            cursor: text;
         }
-
-        tbody tr:hover {
-            background: #fef9e6;
-        }
-
-        .team-badge {
+        
+        /* Make team badge cell also interactive but keep badge look */
+        td .team-badge {
             background: linear-gradient(135deg, #0f5c5f, #38b2ac);
             color: white;
             padding: 0.3rem 1rem;
@@ -258,23 +263,40 @@
             font-weight: 600;
             font-size: 0.8rem;
             display: inline-block;
+            pointer-events: none; /* so click on badge triggers td edit */
+        }
+        
+        /* But the cell itself can still be clicked for edit */
+        td:first-child {
+            cursor: pointer;
+        }
+
+        tbody tr:hover td {
+            background-color: #fef9e6;
         }
 
         .delete-btn {
             background: #e53e3e;
             color: white;
             border: none;
-            padding: 0.4rem 0.8rem;
+            padding: 0.4rem 0.9rem;
             border-radius: 1.5rem;
             font-size: 0.7rem;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
+            width: auto;
+            display: inline-block;
         }
 
         .delete-btn:hover {
             background: #c53030;
             transform: scale(1.02);
+        }
+        
+        /* Action cell shouldn't trigger edit */
+        td:last-child {
+            cursor: default;
         }
 
         .empty-row td {
@@ -282,6 +304,7 @@
             color: #a0aec0;
             font-style: italic;
             padding: 2.5rem;
+            cursor: default;
         }
 
         footer {
@@ -314,13 +337,31 @@
         .row-updated {
             animation: slideUp 0.25s ease-out;
         }
+        
+        .edit-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #234e52;
+            color: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
 
 <header>
     <h1>📋 DigiLift Team Work Tracker</h1>
-    <p class="subhead">Track daily work by team member • Select team & add multiple work records</p>
+    <p class="subhead">Track daily work by team member • ✨ Click on any table cell (Posting Name, Indexer Name, Link, Websites) to edit instantly ✨</p>
     <div class="date-controls">
         <input type="date" id="datePicker" />
         <div class="date-badge" id="selectedDateBadge">📅 Today</div>
@@ -339,7 +380,6 @@
                     <option value="Pradeep">🚀 Pradeep</option>
                     <option value="Paras">💎 Paras</option>
                     <option value="Aakash">⭐ Aakash</option>
-                    <option value="">🔥 </option>
                 </select>
             </div>
             <div class="input-group">
@@ -364,7 +404,7 @@
             </div>
             <button type="submit" class="form-btn">➕ Add Work Record</button>
         </form>
-        <p style="font-size: 0.7rem; text-align: center; margin-top: 1rem; color: #6b8a9a;">✨ Select team, fill details → multiple entries allowed per team</p>
+        <p style="font-size: 0.7rem; text-align: center; margin-top: 1rem; color: #6b8a9a;">✨ Select team, fill details → multiple entries allowed per team. <strong>Click any field in table to edit</strong> 🖊️</p>
     </div>
 
     <div class="work-list">
@@ -382,7 +422,7 @@
                         <th>Create Link</th>
                         <th>Posting Websites</th>
                         <th>Indexing Websites</th>
-                        <th style="width: 70px;">Action</th>
+                        <th style="width: 80px;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody">
@@ -392,12 +432,13 @@
         </div>
     </div>
 </div>
-<footer>⚡ Live tracker — multiple entries per team member allowed. Click 🗑️ to delete any entry.</footer>
+<footer>⚡ Live tracker — Click on any text cell (Posting Name, Indexer, Link, Websites) to edit directly. Changes saved instantly. 🗑️ Delete to remove.</footer>
+<div id="editToast" class="edit-toast">✏️ Cell updated</div>
 
 <script>
     (function() {
-        // Data structure: Array of entries for each date (multiple entries allowed)
-        let workData = {};  // { "2025-04-09": [ { id, teamName, postingBy, ... }, ... ] }
+        // Data structure: { "YYYY-MM-DD": [ entries ] }
+        let workData = {};
         let currentDate = getTodayISO();
         let nextId = 1;
         
@@ -429,7 +470,139 @@
                 if(m === '<') return '&lt;';
                 if(m === '>') return '&gt;';
                 return m;
+            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+                return c;
             });
+        }
+        
+        // show transient toast message
+        let toastTimeout;
+        function showToast(message = '✏️ Cell updated') {
+            const toast = document.getElementById('editToast');
+            if(!toast) return;
+            if(toastTimeout) clearTimeout(toastTimeout);
+            toast.style.opacity = '1';
+            toast.innerText = message;
+            toastTimeout = setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 1500);
+        }
+        
+        // Update specific entry field
+        function updateEntryField(entryId, fieldName, newValue) {
+            const entries = workData[currentDate];
+            if(!entries) return false;
+            const entry = entries.find(e => e.id === entryId);
+            if(!entry) return false;
+            
+            // sanitize new value but keep as plain string
+            entry[fieldName] = newValue.trim();
+            return true;
+        }
+        
+        // Make cell editable: attaches inline editing on click (replaces with input / contenteditable simple approach)
+        // We'll implement using a clean inline editor: on click, create an input or textarea for large content? For simplicity and UX: contenteditable = true on the cell
+        // But contenteditable may have quirks with enter key. We'll implement a robust approach: replace with input field on click, save on blur/enter.
+        // This gives more control and avoids accidental line breaks.
+        let activeEditCell = null;
+        
+        function attachInlineEditHandlers() {
+            // Remove any existing listeners? We'll use event delegation from tbody for edit clicks.
+            // But to avoid duplicate binding, we'll attach one global listener on tableBody for click on editable cells.
+            // However we need to know which columns are editable: All except Team Name (col 0) and Action col (col 6)? Actually team name also can be edited? Request: "posting name par click kru ... aasia kuch ho"
+            // User specifically wants to edit posting name, but we'll extend to all data columns except team badge? Team badge could be edited as well for flexibility, but better to allow edit for all columns except action.
+            // I'll allow editing on columns: 1 (Posting Name), 2 (Indexing Name), 3 (Create Link), 4 (Posting Websites), 5 (Indexing Websites). Team name col (0) also editable? Many might want. I'll include team name edit as well for completeness, but keep badge styling.
+            // So columns index 0,1,2,3,4,5 are editable. Action column is not.
+        }
+        
+        // Helper: get field name by column index
+        function getFieldNameByColIndex(colIndex) {
+            const map = {
+                0: 'teamName',
+                1: 'postingBy',
+                2: 'indexingBy',
+                3: 'createLink',
+                4: 'postingWebsitesUsed',
+                5: 'indexingWebsitesUsed'
+            };
+            return map[colIndex];
+        }
+        
+        function createInlineEditor(cell, currentText, entryId, fieldName) {
+            if(activeEditCell) {
+                // finish previous edit
+                cancelEdit();
+            }
+            const originalText = currentText === '—' ? '' : currentText;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = originalText;
+            input.style.width = '100%';
+            input.style.padding = '0.4rem 0.6rem';
+            input.style.fontSize = '0.85rem';
+            input.style.border = '2px solid #38b2ac';
+            input.style.borderRadius = '12px';
+            input.style.outline = 'none';
+            input.style.fontFamily = 'inherit';
+            input.style.backgroundColor = '#fffdf7';
+            
+            cell.innerHTML = '';
+            cell.appendChild(input);
+            input.focus();
+            input.select();
+            
+            function saveEdit() {
+                let newVal = input.value.trim();
+                if(newVal === '') newVal = ''; // allow empty but store empty string
+                // Update data model
+                const success = updateEntryField(entryId, fieldName, newVal);
+                if(success) {
+                    // re-render entire table to reflect changes
+                    renderTable();
+                    showToast(`✅ ${fieldNameToLabel(fieldName)} updated`);
+                } else {
+                    renderTable();
+                    showToast('⚠️ Update failed');
+                }
+                activeEditCell = null;
+            }
+            
+            function cancelEdit() {
+                if(activeEditCell === cell) activeEditCell = null;
+                renderTable();
+            }
+            
+            const handleBlur = () => {
+                saveEdit();
+                input.removeEventListener('blur', handleBlur);
+                input.removeEventListener('keydown', keydownHandler);
+            };
+            
+            const keydownHandler = (e) => {
+                if(e.key === 'Enter') {
+                    e.preventDefault();
+                    saveEdit();
+                } else if(e.key === 'Escape') {
+                    e.preventDefault();
+                    cancelEdit();
+                }
+            };
+            
+            input.addEventListener('blur', handleBlur);
+            input.addEventListener('keydown', keydownHandler);
+            activeEditCell = cell;
+        }
+        
+        function fieldNameToLabel(field) {
+            const labels = {
+                teamName: 'Team Name',
+                postingBy: 'Posting Name',
+                indexingBy: 'Indexing Name',
+                createLink: 'Create Link',
+                postingWebsitesUsed: 'Posting Websites',
+                indexingWebsitesUsed: 'Indexing Websites'
+            };
+            return labels[field] || field;
         }
         
         function renderTable() {
@@ -446,26 +619,84 @@
             let html = '';
             for(let i = 0; i < entries.length; i++) {
                 const entry = entries[i];
+                // Team name cell (editable)
+                const teamNameDisplay = escapeHtml(entry.teamName) || '—';
+                const postingDisplay = escapeHtml(entry.postingBy) || '—';
+                const indexingDisplay = escapeHtml(entry.indexingBy) || '—';
+                const linkDisplay = escapeHtml(entry.createLink) || '—';
+                const postingWebsitesDisplay = escapeHtml(entry.postingWebsitesUsed) || '—';
+                const indexingWebsitesDisplay = escapeHtml(entry.indexingWebsitesUsed) || '—';
+                
+                // We'll attach data attributes for editing: data-id, data-field for each cell that is editable.
+                // But easier: use click handler on td elements (except last column). We'll generate cells with class 'editable-cell' and custom attrs.
                 html += `<tr class="data-row" data-id="${entry.id}">
-                    <td><span class="team-badge">${escapeHtml(entry.teamName)}</span></td>
-                    <td>${escapeHtml(entry.postingBy || '—')}</td>
-                    <td>${escapeHtml(entry.indexingBy || '—')}</td>
-                    <td style="word-break: break-all;">${escapeHtml(entry.createLink || '—')}</td>
-                    <td>${escapeHtml(entry.postingWebsitesUsed || '—')}</td>
-                    <td>${escapeHtml(entry.indexingWebsitesUsed || '—')}</td>
-                    <td><button class="delete-btn" data-id="${entry.id}">🗑️ Delete</button></td>
-                <tr>`;
+                            <td class="editable-cell" data-id="${entry.id}" data-field="teamName">${teamNameDisplay === '—' ? '—' : `<span class="team-badge">${teamNameDisplay}</span>`}</td>
+                            <td class="editable-cell" data-id="${entry.id}" data-field="postingBy">${postingDisplay}</td>
+                            <td class="editable-cell" data-id="${entry.id}" data-field="indexingBy">${indexingDisplay}</td>
+                            <td class="editable-cell" data-id="${entry.id}" data-field="createLink" style="word-break: break-all;">${linkDisplay}</td>
+                            <td class="editable-cell" data-id="${entry.id}" data-field="postingWebsitesUsed">${postingWebsitesDisplay}</td>
+                            <td class="editable-cell" data-id="${entry.id}" data-field="indexingWebsitesUsed">${indexingWebsitesDisplay}</td>
+                            <td class="action-cell"><button class="delete-btn" data-id="${entry.id}">🗑️ Delete</button></td>
+                         </tr>`;
             }
             tbody.innerHTML = html;
             
-            // Attach delete event listeners
+            // Attach delete listeners
             document.querySelectorAll('.delete-btn').forEach(btn => {
-                btn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    const id = parseInt(this.getAttribute('data-id'));
-                    deleteEntryById(id);
-                });
+                btn.removeEventListener('click', handleDeleteClick);
+                btn.addEventListener('click', handleDeleteClick);
             });
+            
+            // Attach editable cell click listeners (event delegation)
+            const allEditableCells = document.querySelectorAll('#tableBody .editable-cell');
+            allEditableCells.forEach(cell => {
+                cell.removeEventListener('click', cellClickHandler);
+                cell.addEventListener('click', cellClickHandler);
+            });
+        }
+        
+        function cellClickHandler(e) {
+            e.stopPropagation();
+            const cell = e.currentTarget;
+            // if there's already an active edit cell and it's same, ignore
+            if(activeEditCell === cell) return;
+            if(activeEditCell) {
+                // Cancel previous edit by re-render (will remove input)
+                renderTable();
+                // after re-render, need to re-attach, but we can call again? we'll re-run click on new cell later? Use setTimeout to rebind
+                setTimeout(() => {
+                    const newCell = document.querySelector(`.editable-cell[data-id="${cell.getAttribute('data-id')}"][data-field="${cell.getAttribute('data-field')}"]`);
+                    if(newCell) {
+                        const newEvent = new MouseEvent('click', { bubbles: false });
+                        newCell.dispatchEvent(newEvent);
+                    }
+                }, 10);
+                return;
+            }
+            
+            const entryId = parseInt(cell.getAttribute('data-id'));
+            const fieldName = cell.getAttribute('data-field');
+            if(!entryId || !fieldName) return;
+            
+            // get current text value from data
+            const entries = workData[currentDate];
+            if(!entries) return;
+            const entry = entries.find(e => e.id === entryId);
+            if(!entry) return;
+            
+            let currentValue = entry[fieldName] || '';
+            let displayForEdit = currentValue;
+            if(fieldName === 'teamName') {
+                displayForEdit = currentValue;
+            }
+            createInlineEditor(cell, displayForEdit === '' ? '—' : displayForEdit, entryId, fieldName);
+        }
+        
+        function handleDeleteClick(e) {
+            e.stopPropagation();
+            const btn = e.currentTarget;
+            const id = parseInt(btn.getAttribute('data-id'));
+            deleteEntryById(id);
         }
         
         function deleteEntryById(id) {
@@ -479,6 +710,7 @@
             }
             
             renderTable();
+            showToast('🗑️ Entry deleted');
         }
         
         function saveWorkEntry(teamName, formData) {
@@ -536,10 +768,8 @@
             document.getElementById('postingWebsitesUsed').value = '';
             document.getElementById('indexingWebsitesUsed').value = '';
             
-            // Keep team selected for convenience
             document.getElementById('postingBy').focus();
             
-            // Show success feedback
             const btn = document.querySelector('.form-btn');
             const originalText = btn.innerText;
             btn.innerText = '✅ Added!';
@@ -551,6 +781,9 @@
             datePicker.value = currentDate;
             
             datePicker.addEventListener('change', function(e) {
+                if(activeEditCell) {
+                    renderTable(); // reset edit mode
+                }
                 currentDate = e.target.value;
                 if(!currentDate) currentDate = getTodayISO();
                 updateHeaderDate();
