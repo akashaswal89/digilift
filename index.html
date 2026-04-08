@@ -19,7 +19,6 @@
             color: #1e2a3e;
         }
 
-        /* custom scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -33,7 +32,6 @@
             border-radius: 10px;
         }
 
-        /* header */
         header {
             text-align: center;
             margin-bottom: 2rem;
@@ -97,7 +95,6 @@
             font-size: 0.85rem;
         }
 
-        /* main container */
         .container {
             display: flex;
             flex-wrap: wrap;
@@ -106,7 +103,6 @@
             margin: 0 auto;
         }
 
-        /* form card */
         .form-container {
             flex: 1.2;
             min-width: 300px;
@@ -189,7 +185,6 @@
             box-shadow: 0 8px 20px rgba(15,92,95,0.3);
         }
 
-        /* table area */
         .work-list {
             flex: 2.5;
             background: white;
@@ -224,7 +219,6 @@
             color: #234e52;
         }
 
-        /* modern table */
         table {
             width: 100%;
             border-collapse: collapse;
@@ -266,6 +260,23 @@
             display: inline-block;
         }
 
+        .delete-btn {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 1.5rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #c53030;
+            transform: scale(1.02);
+        }
+
         .empty-row td {
             text-align: center;
             color: #a0aec0;
@@ -289,7 +300,6 @@
             }
         }
 
-        /* animation */
         @keyframes slideUp {
             from {
                 opacity: 0;
@@ -310,7 +320,7 @@
 
 <header>
     <h1>📋 DigiLift Team Work Tracker</h1>
-    <p class="subhead">Track daily work by team member • Select team & add work record</p>
+    <p class="subhead">Track daily work by team member • Select team & add multiple work records</p>
     <div class="date-controls">
         <input type="date" id="datePicker" />
         <div class="date-badge" id="selectedDateBadge">📅 Today</div>
@@ -325,11 +335,11 @@
                 <label>👥 SELECT TEAM NAME</label>
                 <select id="teamName" required>
                     <option value="" disabled selected>— Choose Team Member —</option>
-                    <option value="Aakash">🌟 Harsh</option>
-                    <option value="Rahul">🚀 Pradeep</option>
-                    <option value="Priya">💎 Paras</option>
-                    <option value="..">⚡ ..</option>
-                    <option value="..">🎯 ..</option>
+                    <option value="Harsh">🌟 Harsh</option>
+                    <option value="Pradeep">🚀 Pradeep</option>
+                    <option value="Paras">💎 Paras</option>
+                    <option value="Aakash">⭐ Aakash</option>
+                    <option value="">🔥 </option>
                 </select>
             </div>
             <div class="input-group">
@@ -352,9 +362,9 @@
                 <label>⚙️ INDEXING WEBSITES USED</label>
                 <input type="text" id="indexingWebsitesUsed" placeholder="e.g., Google Search Console, Bing" autocomplete="off">
             </div>
-            <button type="submit" class="form-btn">➕ Add / Update Work Record</button>
+            <button type="submit" class="form-btn">➕ Add Work Record</button>
         </form>
-        <p style="font-size: 0.7rem; text-align: center; margin-top: 1rem; color: #6b8a9a;">✨ Select team, fill details → record updates that team's row</p>
+        <p style="font-size: 0.7rem; text-align: center; margin-top: 1rem; color: #6b8a9a;">✨ Select team, fill details → multiple entries allowed per team</p>
     </div>
 
     <div class="work-list">
@@ -366,28 +376,30 @@
             <table id="workTable">
                 <thead>
                     <tr>
-                        <th>Team Member</th>
+                        <th>Team Name</th>
                         <th>Posting Name</th>
                         <th>Indexing Name</th>
                         <th>Create Link</th>
                         <th>Posting Websites</th>
                         <th>Indexing Websites</th>
+                        <th style="width: 70px;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody">
-                    <tr class="empty-row"><td colspan="6">✨ No records yet. Select a team member and add work! ✨</td></tr>
+                    <tr class="empty-row"><td colspan="7">✨ No records yet. Select a team member and add work! ✨</td></tr>
                 </tbody>
             </table>
         </div>
     </div>
 </div>
-<footer>⚡ Live tracker — each team member has ONE row per selected date. Update anytime.</footer>
+<footer>⚡ Live tracker — multiple entries per team member allowed. Click 🗑️ to delete any entry.</footer>
 
 <script>
     (function() {
-        // No demo data - completely empty initially
-        let workData = {};
+        // Data structure: Array of entries for each date (multiple entries allowed)
+        let workData = {};  // { "2025-04-09": [ { id, teamName, postingBy, ... }, ... ] }
         let currentDate = getTodayISO();
+        let nextId = 1;
         
         function getTodayISO() {
             const today = new Date();
@@ -424,56 +436,70 @@
             const tbody = document.getElementById('tableBody');
             if(!tbody) return;
             
-            const dateData = workData[currentDate] || {};
-            const teamNames = Object.keys(dateData);
+            const entries = workData[currentDate] || [];
             
-            if(teamNames.length === 0) {
-                tbody.innerHTML = `<tr class="empty-row"><td colspan="6">📭 No work records for ${formatDisplayDate(currentDate)}. Select team & add! 📭</td></tr>`;
+            if(entries.length === 0) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="7">📭 No work records for ${formatDisplayDate(currentDate)}. Select team & add! 📭</td></tr>`;
                 return;
             }
             
-            const preferredOrder = ["Aakash", "Rahul", "Priya", "Neha", "Vikram", "Anjali"];
-            let sortedTeams = [...teamNames];
-            sortedTeams.sort((a,b) => {
-                let idxA = preferredOrder.indexOf(a);
-                let idxB = preferredOrder.indexOf(b);
-                if(idxA === -1) idxA = 999;
-                if(idxB === -1) idxB = 999;
-                return idxA - idxB;
-            });
-            
             let html = '';
-            for(let team of sortedTeams) {
-                const entry = dateData[team];
-                if(!entry) continue;
-                html += `<tr class="data-row">
-                    <td><span class="team-badge">${escapeHtml(team)}</span></td>
+            for(let i = 0; i < entries.length; i++) {
+                const entry = entries[i];
+                html += `<tr class="data-row" data-id="${entry.id}">
+                    <td><span class="team-badge">${escapeHtml(entry.teamName)}</span></td>
                     <td>${escapeHtml(entry.postingBy || '—')}</td>
                     <td>${escapeHtml(entry.indexingBy || '—')}</td>
                     <td style="word-break: break-all;">${escapeHtml(entry.createLink || '—')}</td>
                     <td>${escapeHtml(entry.postingWebsitesUsed || '—')}</td>
                     <td>${escapeHtml(entry.indexingWebsitesUsed || '—')}</td>
-                </table>`;
+                    <td><button class="delete-btn" data-id="${entry.id}">🗑️ Delete</button></td>
+                <tr>`;
             }
             tbody.innerHTML = html;
+            
+            // Attach delete event listeners
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    const id = parseInt(this.getAttribute('data-id'));
+                    deleteEntryById(id);
+                });
+            });
+        }
+        
+        function deleteEntryById(id) {
+            const entries = workData[currentDate] || [];
+            const newEntries = entries.filter(entry => entry.id !== id);
+            
+            if(newEntries.length === 0) {
+                delete workData[currentDate];
+            } else {
+                workData[currentDate] = newEntries;
+            }
+            
+            renderTable();
         }
         
         function saveWorkEntry(teamName, formData) {
             if(!teamName) return false;
             
             if(!workData[currentDate]) {
-                workData[currentDate] = {};
+                workData[currentDate] = [];
             }
             
-            workData[currentDate][teamName] = {
+            const newEntry = {
+                id: nextId++,
+                teamName: teamName,
                 postingBy: formData.postingBy || '',
                 indexingBy: formData.indexingBy || '',
                 createLink: formData.createLink || '',
                 postingWebsitesUsed: formData.postingWebsitesUsed || '',
                 indexingWebsitesUsed: formData.indexingWebsitesUsed || '',
-                lastUpdated: new Date().toISOString()
+                timestamp: new Date().toISOString()
             };
             
+            workData[currentDate].push(newEntry);
             renderTable();
             return true;
         }
@@ -503,30 +529,20 @@
             
             saveWorkEntry(teamName, formData);
             
-            // Flash effect on updated row
-            const rows = document.querySelectorAll('.data-row');
-            for(let row of rows) {
-                if(row.innerText.includes(teamName)) {
-                    row.classList.add('row-updated');
-                    setTimeout(() => row.classList.remove('row-updated'), 300);
-                    break;
-                }
-            }
-            
-            // Clear form fields (keep team selected for convenience)
+            // Clear form fields
             document.getElementById('postingBy').value = '';
             document.getElementById('indexingBy').value = '';
             document.getElementById('createLink').value = '';
             document.getElementById('postingWebsitesUsed').value = '';
             document.getElementById('indexingWebsitesUsed').value = '';
             
-            // Focus on first input for next entry
+            // Keep team selected for convenience
             document.getElementById('postingBy').focus();
             
             // Show success feedback
             const btn = document.querySelector('.form-btn');
             const originalText = btn.innerText;
-            btn.innerText = '✅ Updated!';
+            btn.innerText = '✅ Added!';
             setTimeout(() => { if(btn) btn.innerText = originalText; }, 1000);
         }
         
@@ -542,12 +558,10 @@
             });
         }
         
-        // No demo data function - completely removed
-        
         function init() {
             initDatePicker();
             updateHeaderDate();
-            renderTable(); // This will show empty state since workData is empty
+            renderTable();
             const form = document.getElementById('workForm');
             form.addEventListener('submit', handleFormSubmit);
         }
