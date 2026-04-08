@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Team Work Tracker | DigiLift</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #e0f2f1 0%, #b2dfdb 100%);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+            color: #1e2a3e;
+        }
+
+        /* custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38b2ac;
+            border-radius: 10px;
+        }
+
+        /* header */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            background: rgba(255,255,255,0.96);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 10px 25px -8px rgba(0,0,0,0.1);
+            border: 1px solid rgba(56,178,172,0.2);
+        }
+
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(120deg, #0f5c5f, #2c7a7b);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .subhead {
+            color: #5a6e7a;
+            font-size: 0.85rem;
+        }
+
+        .date-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            align-items: center;
+            margin-top: 1rem;
+        }
+
+        #datePicker {
+            padding: 0.7rem 1.2rem;
+            border-radius: 2rem;
+            border: 1px solid #cbd5e0;
+            background: white;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #datePicker:focus {
+            border-color: #38b2ac;
+            box-shadow: 0 0 0 3px rgba(56,178,172,0.2);
+        }
+
+        .date-badge {
+            background: linear-gradient(135deg, #0f5c5f, #2c7a7b);
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        /* main container */
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* form card */
+        .form-container {
+            flex: 1.2;
+            min-width: 300px;
+            background: white;
+            border-radius: 1.8rem;
+            padding: 1.8rem;
+            box-shadow: 0 12px 30px -10px rgba(0,0,0,0.1);
+            border: 1px solid rgba(56,178,172,0.15);
+        }
+
+        .form-container h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0f5c5f, #2c7a7b);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #4a6a7a;
+            margin-bottom: 0.3rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border-radius: 1rem;
+            border: 1.5px solid #e2e8f0;
+            background: #ffffff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        select {
+            cursor: pointer;
+            background: #ffffff;
+            font-weight: 500;
+        }
+
+        input:focus, select:focus {
+            border-color: #38b2ac;
+            box-shadow: 0 0 0 3px rgba(56,178,172,0.15);
+        }
+
+        .form-btn {
+            width: 100%;
+            background: linear-gradient(95deg, #0f5c5f, #38b2ac);
+            padding: 0.9rem;
+            font-size: 1rem;
+            margin-top: 1rem;
+            border-radius: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(15,92,95,0.25);
+        }
+
+        .form-btn:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(95deg, #1a6b6e, #4bc0ba);
+            box-shadow: 0 8px 20px rgba(15,92,95,0.3);
+        }
+
+        /* table area */
+        .work-list {
+            flex: 2.5;
+            background: white;
+            border-radius: 1.8rem;
+            padding: 1.6rem;
+            box-shadow: 0 12px 30px -10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        .tracker-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 2px solid #e6f7f5;
+        }
+
+        .tracker-header h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0f5c5f;
+        }
+
+        #dateDisplay {
+            background: #e6fffa;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #234e52;
+        }
+
+        /* modern table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 750px;
+        }
+
+        th {
+            background: #f0fdfa;
+            padding: 1rem 0.8rem;
+            font-weight: 700;
+            color: #0f5c5f;
+            text-align: left;
+            border-bottom: 2px solid #c6f6e5;
+        }
+
+        td {
+            padding: 1rem 0.8rem;
+            border-bottom: 1px solid #edf2f7;
+            vertical-align: middle;
+            word-break: break-word;
+        }
+
+        tbody tr {
+            transition: all 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #fef9e6;
+        }
+
+        .team-badge {
+            background: linear-gradient(135deg, #0f5c5f, #38b2ac);
+            color: white;
+            padding: 0.3rem 1rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .empty-row td {
+            text-align: center;
+            color: #a0aec0;
+            font-style: italic;
+            padding: 2.5rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2.5rem;
+            font-size: 0.7rem;
+            color: #5a7a7a;
+        }
+
+        @media (max-width: 780px) {
+            body {
+                padding: 1rem;
+            }
+            .form-container, .work-list {
+                flex: 1 1 100%;
+            }
+        }
+
+        /* animation */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .row-updated {
+            animation: slideUp 0.25s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📋 DigiLift Team Work Tracker</h1>
+    <p class="subhead">Track daily work by team member • Select team & add work record</p>
+    <div class="date-controls">
+        <input type="date" id="datePicker" />
+        <div class="date-badge" id="selectedDateBadge">📅 Today</div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="form-container">
+        <h2>✍️ + Add Work Entry</h2>
+        <form id="workForm">
+            <div class="input-group">
+                <label>👥 SELECT TEAM NAME</label>
+                <select id="teamName" required>
+                    <option value="" disabled selected>— Choose Team Member —</option>
+                    <option value="Aakash">🌟 Harsh</option>
+                    <option value="Rahul">🚀 Pradeep</option>
+                    <option value="Priya">💎 Paras</option>
+                    <option value="..">⚡ ..</option>
+                    <option value="..">🎯 ..</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>📝 POSTING NAME</label>
+                <input type="text" id="postingBy" placeholder="e.g., LinkedIn Post, Facebook Ad" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>🔍 INDEXER NAME</label>
+                <input type="text" id="indexingBy" placeholder="e.g., Google Index, Bing" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>🔗 CREATE LINK</label>
+                <input type="text" id="createLink" placeholder="Paste or enter link" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>🌐 POSTING WEBSITES USED</label>
+                <input type="text" id="postingWebsitesUsed" placeholder="e.g., Facebook, Instagram, Twitter" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <label>⚙️ INDEXING WEBSITES USED</label>
+                <input type="text" id="indexingWebsitesUsed" placeholder="e.g., Google Search Console, Bing" autocomplete="off">
+            </div>
+            <button type="submit" class="form-btn">➕ Add / Update Work Record</button>
+        </form>
+        <p style="font-size: 0.7rem; text-align: center; margin-top: 1rem; color: #6b8a9a;">✨ Select team, fill details → record updates that team's row</p>
+    </div>
+
+    <div class="work-list">
+        <div class="tracker-header">
+            <h3>📊 Work Tracker Dashboard</h3>
+            <p id="dateDisplay">📌 Loading...</p>
+        </div>
+        <div style="overflow-x: auto;">
+            <table id="workTable">
+                <thead>
+                    <tr>
+                        <th>Team Member</th>
+                        <th>Posting Name</th>
+                        <th>Indexing Name</th>
+                        <th>Create Link</th>
+                        <th>Posting Websites</th>
+                        <th>Indexing Websites</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr class="empty-row"><td colspan="6">✨ No records yet. Select a team member and add work! ✨</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<footer>⚡ Live tracker — each team member has ONE row per selected date. Update anytime.</footer>
+
+<script>
+    (function() {
+        // No demo data - completely empty initially
+        let workData = {};
+        let currentDate = getTodayISO();
+        
+        function getTodayISO() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+        
+        function formatDisplayDate(isoDate) {
+            if(!isoDate) return 'Not set';
+            const parts = isoDate.split('-');
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+        
+        function updateHeaderDate() {
+            const badge = document.getElementById('selectedDateBadge');
+            if(badge) badge.innerText = `📅 ${formatDisplayDate(currentDate)}`;
+            const dateDisplay = document.getElementById('dateDisplay');
+            if(dateDisplay) dateDisplay.innerText = `📌 Date: ${formatDisplayDate(currentDate)}`;
+        }
+        
+        function escapeHtml(str) {
+            if(!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if(m === '&') return '&amp;';
+                if(m === '<') return '&lt;';
+                if(m === '>') return '&gt;';
+                return m;
+            });
+        }
+        
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            if(!tbody) return;
+            
+            const dateData = workData[currentDate] || {};
+            const teamNames = Object.keys(dateData);
+            
+            if(teamNames.length === 0) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="6">📭 No work records for ${formatDisplayDate(currentDate)}. Select team & add! 📭</td></tr>`;
+                return;
+            }
+            
+            const preferredOrder = ["Aakash", "Rahul", "Priya", "Neha", "Vikram", "Anjali"];
+            let sortedTeams = [...teamNames];
+            sortedTeams.sort((a,b) => {
+                let idxA = preferredOrder.indexOf(a);
+                let idxB = preferredOrder.indexOf(b);
+                if(idxA === -1) idxA = 999;
+                if(idxB === -1) idxB = 999;
+                return idxA - idxB;
+            });
+            
+            let html = '';
+            for(let team of sortedTeams) {
+                const entry = dateData[team];
+                if(!entry) continue;
+                html += `<tr class="data-row">
+                    <td><span class="team-badge">${escapeHtml(team)}</span></td>
+                    <td>${escapeHtml(entry.postingBy || '—')}</td>
+                    <td>${escapeHtml(entry.indexingBy || '—')}</td>
+                    <td style="word-break: break-all;">${escapeHtml(entry.createLink || '—')}</td>
+                    <td>${escapeHtml(entry.postingWebsitesUsed || '—')}</td>
+                    <td>${escapeHtml(entry.indexingWebsitesUsed || '—')}</td>
+                </table>`;
+            }
+            tbody.innerHTML = html;
+        }
+        
+        function saveWorkEntry(teamName, formData) {
+            if(!teamName) return false;
+            
+            if(!workData[currentDate]) {
+                workData[currentDate] = {};
+            }
+            
+            workData[currentDate][teamName] = {
+                postingBy: formData.postingBy || '',
+                indexingBy: formData.indexingBy || '',
+                createLink: formData.createLink || '',
+                postingWebsitesUsed: formData.postingWebsitesUsed || '',
+                indexingWebsitesUsed: formData.indexingWebsitesUsed || '',
+                lastUpdated: new Date().toISOString()
+            };
+            
+            renderTable();
+            return true;
+        }
+        
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const teamName = document.getElementById('teamName').value;
+            if(!teamName) {
+                alert('Please select a team member!');
+                return;
+            }
+            
+            const postingBy = document.getElementById('postingBy').value.trim();
+            const indexingBy = document.getElementById('indexingBy').value.trim();
+            const createLink = document.getElementById('createLink').value.trim();
+            const postingWebsitesUsed = document.getElementById('postingWebsitesUsed').value.trim();
+            const indexingWebsitesUsed = document.getElementById('indexingWebsitesUsed').value.trim();
+            
+            const formData = {
+                postingBy: postingBy,
+                indexingBy: indexingBy,
+                createLink: createLink,
+                postingWebsitesUsed: postingWebsitesUsed,
+                indexingWebsitesUsed: indexingWebsitesUsed
+            };
+            
+            saveWorkEntry(teamName, formData);
+            
+            // Flash effect on updated row
+            const rows = document.querySelectorAll('.data-row');
+            for(let row of rows) {
+                if(row.innerText.includes(teamName)) {
+                    row.classList.add('row-updated');
+                    setTimeout(() => row.classList.remove('row-updated'), 300);
+                    break;
+                }
+            }
+            
+            // Clear form fields (keep team selected for convenience)
+            document.getElementById('postingBy').value = '';
+            document.getElementById('indexingBy').value = '';
+            document.getElementById('createLink').value = '';
+            document.getElementById('postingWebsitesUsed').value = '';
+            document.getElementById('indexingWebsitesUsed').value = '';
+            
+            // Focus on first input for next entry
+            document.getElementById('postingBy').focus();
+            
+            // Show success feedback
+            const btn = document.querySelector('.form-btn');
+            const originalText = btn.innerText;
+            btn.innerText = '✅ Updated!';
+            setTimeout(() => { if(btn) btn.innerText = originalText; }, 1000);
+        }
+        
+        function initDatePicker() {
+            const datePicker = document.getElementById('datePicker');
+            datePicker.value = currentDate;
+            
+            datePicker.addEventListener('change', function(e) {
+                currentDate = e.target.value;
+                if(!currentDate) currentDate = getTodayISO();
+                updateHeaderDate();
+                renderTable();
+            });
+        }
+        
+        // No demo data function - completely removed
+        
+        function init() {
+            initDatePicker();
+            updateHeaderDate();
+            renderTable(); // This will show empty state since workData is empty
+            const form = document.getElementById('workForm');
+            form.addEventListener('submit', handleFormSubmit);
+        }
+        
+        init();
+    })();
+</script>
+</body>
+</html>
