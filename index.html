@@ -101,6 +101,7 @@
             gap: 2rem;
             max-width: 1600px;
             margin: 0 auto;
+            flex-direction: column;
         }
 
         .form-container {
@@ -242,6 +243,7 @@
             word-break: break-word;
             cursor: pointer;
             transition: background 0.15s ease;
+                font-weight: bold;
         }
         
         /* Editable cell style */
@@ -414,12 +416,14 @@ tbody tr[data-team="Aakash"]:hover td {
 .team-badge[data-team="Aakash"] {
     background: linear-gradient(135deg, #ec4899, #db2777) !important;
 }
+#emoji{
+color: white;}
     </style>
 </head>
 <body>
 
 <header>
-    <h1>📋 DigiLift Team Work Tracker</h1>
+    <h1><span id="emoji">📋</span> DigiLift Team Work Tracker</h1>
     <p class="subhead">Track daily work by team member • ✨ Click on any table cell (Posting Name, Indexer Name, Link, Websites) to edit instantly ✨</p>
     <div class="date-controls">
         <input type="date" id="datePicker" />
@@ -429,7 +433,7 @@ tbody tr[data-team="Aakash"]:hover td {
 
 <div class="container">
     <div class="form-container">
-        <h2>✍️ + Add Work Entry</h2>
+        <h2><span id="emoji">✍️</span> + Add Work Entry</h2>
         <form id="workForm">
             <div class="input-group">
                 <label>👥 SELECT TEAM NAME</label>
@@ -468,7 +472,7 @@ tbody tr[data-team="Aakash"]:hover td {
 
     <div class="work-list">
         <div class="tracker-header">
-            <h3>📊 Work Tracker Dashboard</h3>
+            <h3>📊 DigiLift Academy Team Work Tracker Dashboard</h3>
             <p id="dateDisplay">📌 Loading...</p>
         </div>
         <div style="overflow-x: auto;">
@@ -481,7 +485,6 @@ tbody tr[data-team="Aakash"]:hover td {
                         <th>Create Link</th>
                         <th>Posting Websites</th>
                         <th>Indexing Websites</th>
-                        <th style="width: 80px;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="tableBody">
@@ -696,7 +699,6 @@ tbody tr[data-team="Aakash"]:hover td {
                             <td class="editable-cell" data-id="${entry.id}" data-field="createLink" style="word-break: break-all;">${linkDisplay}</td>
                             <td class="editable-cell" data-id="${entry.id}" data-field="postingWebsitesUsed">${postingWebsitesDisplay}</td>
                             <td class="editable-cell" data-id="${entry.id}" data-field="indexingWebsitesUsed">${indexingWebsitesDisplay}</td>
-                            <td class="action-cell"><button class="delete-btn" data-id="${entry.id}">🗑️ Delete</button></td>
                          </tr>`;
             }
             tbody.innerHTML = html;
